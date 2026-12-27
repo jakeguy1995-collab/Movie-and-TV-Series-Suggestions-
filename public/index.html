@@ -11,28 +11,35 @@
   body { margin:0; background:var(--bg); color:var(--text); font:15px/1.45 system-ui,-apple-system,Segoe UI,sans-serif; }
   header { position:sticky; top:0; z-index:5; background:var(--bg); padding:14px 16px 10px; border-bottom:1px solid #8883; }
   h1 { margin:0 0 10px; font-size:20px; }
-  .bar { display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
-  .tabs button { background:none; border:1px solid #8885; color:var(--text); padding:6px 14px; border-radius:99px; cursor:pointer; font:inherit; }
-  .tabs button.on { background:var(--accent); border-color:var(--accent); color:#fff; }
+  .bar { display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-bottom:8px; }
+  .pills button { background:none; border:1px solid #8885; color:var(--text); padding:6px 14px; border-radius:99px; cursor:pointer; font:inherit; }
+  .pills button.on { background:var(--accent); border-color:var(--accent); color:#fff; }
+  .pills.small button { padding:4px 12px; font-size:13px; }
   input { flex:1; min-width:140px; padding:7px 12px; border-radius:99px; border:1px solid #8885; background:var(--card); color:var(--text); font:inherit; }
-  .chips { display:flex; gap:6px; overflow-x:auto; padding:10px 0 0; scrollbar-width:none; }
+  .chips { display:flex; gap:6px; overflow-x:auto; padding:2px 0 0; scrollbar-width:none; }
   .chips button { white-space:nowrap; background:var(--card); border:1px solid #8883; color:var(--muted); padding:4px 12px; border-radius:99px; cursor:pointer; font:inherit; font-size:13px; }
   .chips button.on { color:var(--text); border-color:var(--accent); }
   main { padding:8px 0 40px; }
   section { margin:18px 0; }
   h2 { margin:0 16px 8px; font-size:17px; }
   .row { display:flex; gap:12px; overflow-x:auto; padding:0 16px 8px; scroll-snap-type:x proximity; }
-  .card { flex:0 0 150px; min-width:0; scroll-snap-align:start; background:var(--card); border-radius:10px; overflow:hidden; cursor:pointer; text-decoration:none; color:inherit; }
+  .card { position:relative; flex:0 0 150px; min-width:0; scroll-snap-align:start; background:var(--card); border-radius:10px; overflow:hidden; cursor:pointer; }
   .poster { aspect-ratio:2/3; background:#8883 center/cover; display:grid; place-items:center; color:var(--muted); font-size:12px; padding:8px; text-align:center; }
   .meta { padding:8px 10px 10px; }
   .t { font-weight:600; font-size:13px; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
   .d { color:var(--accent); font-size:12px; margin-top:3px; }
+  .why { color:var(--muted); font-size:11px; margin-top:3px; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
+  .heart { position:absolute; top:6px; right:6px; width:32px; height:32px; border-radius:50%; border:0; background:#000a; color:#fff; font-size:17px; line-height:32px; text-align:center; cursor:pointer; padding:0; }
+  .heart.on { color:#ff4d6d; }
   .empty, .note { margin:24px 16px; color:var(--muted); }
   .note { background:var(--card); padding:10px 14px; border-radius:8px; }
   dialog { max-width:520px; width:calc(100% - 32px); border:0; border-radius:14px; background:var(--card); color:var(--text); padding:20px; }
   dialog::backdrop { background:#0009; }
   dialog h3 { margin:0 0 4px; } dialog p { color:var(--muted); }
-  dialog a { color:var(--accent); } dialog button { float:right; }
+  dialog a { color:var(--accent); }
+  .dlgbtns { display:flex; gap:8px; justify-content:space-between; margin-top:14px; align-items:center; }
+  .dlgbtns button { background:var(--card); color:var(--text); border:1px solid #8885; padding:6px 14px; border-radius:99px; cursor:pointer; font:inherit; }
+  #dlike.on { color:#ff4d6d; border-color:#ff4d6d; }
   footer { text-align:center; color:var(--muted); font-size:12px; padding:0 16px 24px; }
   @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
@@ -40,65 +47,151 @@
 <body>
 <header>
   <h1>Upcoming Watch</h1>
-  <div class="bar">
-    <div class="tabs"><button id="tm" class="on">Movies</button> <button id="tt">TV</button></div>
+  <div class="bar pills" id="views">
+    <button data-v="upcoming" class="on">Upcoming</button>
+    <button data-v="recent">Just released</button>
+    <button data-v="you">♥ For you <span id="lc"></span></button>
+  </div>
+  <div class="bar" id="filters">
+    <div class="pills small" id="kinds"><button data-k="movies" class="on">Movies</button> <button data-k="tv">TV</button></div>
     <input id="q" type="search" placeholder="Search titles">
   </div>
   <div class="chips" id="chips"></div>
 </header>
 <main id="main"></main>
 <footer id="foot"></footer>
-<dialog id="dlg"><button id="close">Close</button><h3 id="dt"></h3><div id="dd" style="color:var(--accent);font-size:13px"></div><p id="do"></p><a id="dl" target="_blank" rel="noopener">More on TMDB</a></dialog>
+<dialog id="dlg">
+  <h3 id="dt"></h3><div id="dd" style="color:var(--accent);font-size:13px"></div>
+  <p id="do"></p>
+  <div class="dlgbtns"><a id="dl" target="_blank" rel="noopener">More on TMDB</a><span><button id="dlike">♡ Like</button> <button id="close">Close</button></span></div>
+</dialog>
 <script>
-let DATA = null, kind = 'movies', genre = 'All', query = '';
+let DATA = null, view = 'upcoming', kind = 'movies', genre = 'All', query = '', current = null;
 const $ = (id) => document.getElementById(id);
 const fmt = (d) => d ? new Date(d + 'T12:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : 'TBA';
-const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const keyOf = (x) => x.type + x.id;
 
-async function load() {
-  try {
-    DATA = await (await fetch('data.json?t=' + Date.now())).json();
-    render();
-    const when = new Date(DATA.updated).toLocaleString('en-GB');
-    $('foot').textContent = 'Updated ' + when + ' · Data from TMDB';
-  } catch { $('main').innerHTML = '<p class="empty">Could not load data.</p>'; }
+// ---- Likes (saved in this browser) ----
+let likes = {};
+try { likes = JSON.parse(localStorage.getItem('uw-likes') || '{}'); } catch {}
+const saveLikes = () => { try { localStorage.setItem('uw-likes', JSON.stringify(likes)); } catch {} };
+const isLiked = (x) => !!likes[keyOf(x)];
+function toggleLike(x) {
+  const k = keyOf(x);
+  if (likes[k]) delete likes[k]; else likes[k] = { ...x, likedAt: Date.now() };
+  saveLikes(); render();
 }
 
+// ---- Genres (shared names so films and TV match each other) ----
+const GENRE = { 28:'Action',12:'Adventure',16:'Animation',35:'Comedy',80:'Crime',99:'Documentary',18:'Drama',10751:'Family',14:'Fantasy',36:'History',27:'Horror',10402:'Music',9648:'Mystery',10749:'Romance',878:'Sci-Fi',53:'Thriller',10752:'War',37:'Western',10759:'Action',10762:'Kids',10763:'News',10764:'Reality',10765:'Sci-Fi',10766:'Soap',10767:'Talk',10768:'War' };
+const tagsOf = (x) => [...new Set((x.genres || []).map((g) => GENRE[g]).filter(Boolean))];
+
+// ---- Data ----
+function allItems() {
+  const map = new Map();
+  for (const v of ['upcoming', 'recent']) for (const k of ['movies', 'tv']) for (const list of Object.values(DATA[v][k])) for (const x of list) if (x.poster && !map.has(keyOf(x))) map.set(keyOf(x), x);
+  return [...map.values()];
+}
+function find(key) { return likes[key] || allItems().find((x) => keyOf(x) === key); }
+
+function recommend() {
+  const liked = Object.values(likes);
+  if (!liked.length) return null;
+  const w = {}, langs = {};
+  for (const l of liked) { for (const t of tagsOf(l)) w[t] = (w[t] || 0) + 1; langs[l.lang] = (langs[l.lang] || 0) + 1; }
+  const n = liked.length;
+  const scored = [];
+  for (const x of allItems()) {
+    if (likes[keyOf(x)]) continue;
+    const tags = tagsOf(x);
+    if (!tags.some((t) => w[t])) continue; // must share at least one genre with something you liked
+    let s = tags.reduce((a, t) => a + (w[t] || 0) / n, 0) / Math.sqrt(tags.length || 1);
+    s += 0.35 * (langs[x.lang] || 0) / n + Math.min(x.popularity, 300) / 3000;
+    if (s <= 0.2) continue;
+    // Explain: the liked title that shares the most genres
+    let best = null, bestN = 0;
+    for (const l of liked) { const shared = tagsOf(l).filter((t) => tags.includes(t)).length; if (shared > bestN) { bestN = shared; best = l; } }
+    scored.push({ ...x, score: s, why: best ? 'Because you liked ' + best.title : '' });
+  }
+  scored.sort((a, b) => b.score - a.score);
+  return scored;
+}
+
+// ---- Rendering ----
+const cardHTML = (x) => `<div class="card" data-k="${esc(keyOf(x))}"><button class="heart ${isLiked(x) ? 'on' : ''}" data-like="${esc(keyOf(x))}" aria-label="Like">${isLiked(x) ? '♥' : '♡'}</button><div class="poster" ${x.poster ? `style="background-image:url('${esc(x.poster)}')"` : ''}>${x.poster ? '' : esc(x.title)}</div><div class="meta"><div class="t">${esc(x.title)}</div><div class="d">${fmt(x.date)}</div>${x.why ? `<div class="why">${esc(x.why)}</div>` : ''}</div></div>`;
+const sectionHTML = (name, items) => `<section><h2>${esc(name)}</h2><div class="row">${items.map(cardHTML).join('')}</div></section>`;
+
 function render() {
-  const rows = DATA[kind];
+  if (!DATA) return;
+  const you = view === 'you';
+  $('filters').style.display = you ? 'none' : '';
+  $('chips').style.display = you ? 'none' : '';
+  for (const b of $('views').children) b.classList.toggle('on', b.dataset.v === view);
+  for (const b of $('kinds').children) b.classList.toggle('on', b.dataset.k === kind);
+  const count = Object.keys(likes).length;
+  $('lc').textContent = count ? '(' + count + ')' : '';
+
+  let html = DATA.demo ? '<p class="note">Demo data. Set TMDB_API_KEY to see real releases.</p>' : '';
+  if (you) {
+    const recs = recommend();
+    if (!recs) html += '<p class="empty">Tap the ♡ on any film or show and your recommendations will appear here.</p>';
+    else {
+      html += sectionHTML('Top picks for you', recs.slice(0, 20));
+      const m = recs.filter((x) => x.type === 'movie').slice(0, 20), t = recs.filter((x) => x.type === 'tv').slice(0, 20);
+      if (m.length) html += sectionHTML('Films you might like', m);
+      if (t.length) html += sectionHTML('TV you might like', t);
+      html += sectionHTML('Your likes', Object.values(likes).sort((a, b) => b.likedAt - a.likedAt));
+    }
+    $('main').innerHTML = html; return;
+  }
+  const rows = DATA[view][kind];
   const names = Object.keys(rows);
+  if (genre !== 'All' && !names.includes(genre)) genre = 'All';
   $('chips').innerHTML = ['All', ...names].map((n) => `<button data-g="${esc(n)}" class="${n === genre ? 'on' : ''}">${esc(n)}</button>`).join('');
   const q = query.toLowerCase();
-  let html = DATA.demo ? '<p class="note">Demo data. Set TMDB_API_KEY on the server to see real upcoming releases.</p>' : '';
   let shown = 0;
   for (const n of names) {
     if (genre !== 'All' && genre !== n) continue;
-    const items = rows[n].filter((x) => !q || x.title.toLowerCase().includes(q));
+    const items = rows[n].filter((x) => x.poster && (!q || x.title.toLowerCase().includes(q)));
     if (!items.length) continue;
-    shown++;
-    html += `<section><h2>${esc(n)}</h2><div class="row">` + items.map((x) => {
-      const key = x.type + x.id;
-      return `<a class="card" data-k="${esc(key)}"><div class="poster" ${x.poster ? `style="background-image:url('${x.poster}')"` : ''}>${x.poster ? '' : esc(x.title)}</div><div class="meta"><div class="t">${esc(x.title)}</div><div class="d">${fmt(x.date)}</div></div></a>`;
-    }).join('') + '</div></section>';
+    shown++; html += sectionHTML(n, items);
   }
   $('main').innerHTML = html + (shown ? '' : '<p class="empty">Nothing matches.</p>');
 }
 
-function find(key) { for (const k of ['movies', 'tv']) for (const g of Object.values(DATA[k])) for (const x of g) if (x.type + x.id === key) return x; }
+function openModal(x) {
+  current = x;
+  $('dt').textContent = x.title; $('dd').textContent = fmt(x.date);
+  $('do').textContent = x.overview || 'No synopsis yet.'; $('dl').href = x.link;
+  syncModalLike(); $('dlg').showModal();
+}
+function syncModalLike() { if (!current) return; const on = isLiked(current); $('dlike').textContent = on ? '♥ Liked' : '♡ Like'; $('dlike').classList.toggle('on', on); }
 
+// ---- Events ----
+$('views').onclick = (e) => { const v = e.target.closest('button')?.dataset.v; if (v) { view = v; genre = 'All'; render(); } };
+$('kinds').onclick = (e) => { const k = e.target.closest('button')?.dataset.k; if (k) { kind = k; genre = 'All'; render(); } };
 $('chips').onclick = (e) => { if (e.target.dataset.g) { genre = e.target.dataset.g; render(); } };
 $('main').onclick = (e) => {
+  const h = e.target.closest('.heart');
+  if (h) { const x = find(h.dataset.like); if (x) toggleLike(x); return; }
   const c = e.target.closest('.card'); if (!c) return;
-  const x = find(c.dataset.k); if (!x) return;
-  $('dt').textContent = x.title; $('dd').textContent = fmt(x.date);
-  $('do').textContent = x.overview || 'No synopsis yet.'; $('dl').href = x.link; $('dlg').showModal();
+  const x = find(c.dataset.k); if (x) openModal(x);
 };
+$('dlike').onclick = () => { if (current) { toggleLike(current); syncModalLike(); } };
 $('close').onclick = () => $('dlg').close();
 $('q').oninput = (e) => { query = e.target.value; render(); };
-for (const [id, k] of [['tm', 'movies'], ['tt', 'tv']]) $(id).onclick = () => { kind = k; genre = 'All'; $('tm').classList.toggle('on', k === 'movies'); $('tt').classList.toggle('on', k === 'tv'); render(); };
 
+async function load() {
+  try {
+    const d = await (await fetch('data.json?t=' + Date.now())).json();
+    if (!d.upcoming) throw new Error('old data format');
+    DATA = d; render();
+    $('foot').textContent = 'Updated ' + new Date(DATA.updated).toLocaleString('en-GB') + ' · Data from TMDB · Likes are saved in this browser';
+  } catch { if (!DATA) $('main').innerHTML = '<p class="empty">Could not load data.</p>'; }
+}
 load();
-setInterval(load, 30 * 60 * 1000); // re-pull from server every 30 min while open
+setInterval(load, 30 * 60 * 1000);
 </script>
 </body>
 </html>
