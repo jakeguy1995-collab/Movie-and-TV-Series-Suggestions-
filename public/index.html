@@ -29,8 +29,8 @@
   .t { font-weight:600; font-size:13px; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
   .d { color:var(--accent); font-size:12px; margin-top:3px; }
   .why { color:var(--muted); font-size:11px; margin-top:3px; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
-  .heart { position:absolute; top:6px; right:6px; width:32px; height:32px; border-radius:50%; border:0; background:#000a; color:#fff; font-size:17px; line-height:32px; text-align:center; cursor:pointer; padding:0; }
-  .heart.on { color:#ff4d6d; }
+  .like { position:absolute; top:6px; right:6px; width:32px; height:32px; border-radius:50%; border:0; background:#000a; font-size:16px; line-height:32px; text-align:center; cursor:pointer; padding:0; filter:grayscale(1); opacity:.7; }
+  .like.on { filter:none; opacity:1; background:var(--accent); }
   .empty, .note { margin:24px 16px; color:var(--muted); }
   .note { background:var(--card); padding:10px 14px; border-radius:8px; }
   dialog { max-width:520px; width:calc(100% - 32px); border:0; border-radius:14px; background:var(--card); color:var(--text); padding:20px; }
@@ -39,7 +39,7 @@
   dialog a { color:var(--accent); }
   .dlgbtns { display:flex; gap:8px; justify-content:space-between; margin-top:14px; align-items:center; }
   .dlgbtns button { background:var(--card); color:var(--text); border:1px solid #8885; padding:6px 14px; border-radius:99px; cursor:pointer; font:inherit; }
-  #dlike.on { color:#ff4d6d; border-color:#ff4d6d; }
+  #dlike.on { background:var(--accent); border-color:var(--accent); color:#fff; }
   footer { text-align:center; color:var(--muted); font-size:12px; padding:0 16px 24px; }
   @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
@@ -50,7 +50,7 @@
   <div class="bar pills" id="views">
     <button data-v="upcoming" class="on">Upcoming</button>
     <button data-v="recent">Just released</button>
-    <button data-v="you">♥ For you <span id="lc"></span></button>
+    <button data-v="you">👍 For you <span id="lc"></span></button>
   </div>
   <div class="bar" id="filters">
     <div class="pills small" id="kinds"><button data-k="movies" class="on">Movies</button> <button data-k="tv">TV</button></div>
@@ -63,7 +63,7 @@
 <dialog id="dlg">
   <h3 id="dt"></h3><div id="dd" style="color:var(--accent);font-size:13px"></div>
   <p id="do"></p>
-  <div class="dlgbtns"><a id="dl" target="_blank" rel="noopener">More on TMDB</a><span><button id="dlike">♡ Like</button> <button id="close">Close</button></span></div>
+  <div class="dlgbtns"><a id="dl" target="_blank" rel="noopener">More on TMDB</a><span><button id="dlike">👍 Like</button> <button id="close">Close</button></span></div>
 </dialog>
 <script>
 let DATA = null, view = 'upcoming', kind = 'movies', genre = 'All', query = '', current = null;
@@ -119,7 +119,7 @@ function recommend() {
 }
 
 // ---- Rendering ----
-const cardHTML = (x) => `<div class="card" data-k="${esc(keyOf(x))}"><button class="heart ${isLiked(x) ? 'on' : ''}" data-like="${esc(keyOf(x))}" aria-label="Like">${isLiked(x) ? '♥' : '♡'}</button><div class="poster" ${x.poster ? `style="background-image:url('${esc(x.poster)}')"` : ''}>${x.poster ? '' : esc(x.title)}</div><div class="meta"><div class="t">${esc(x.title)}</div><div class="d">${fmt(x.date)}</div>${x.why ? `<div class="why">${esc(x.why)}</div>` : ''}</div></div>`;
+const cardHTML = (x) => `<div class="card" data-k="${esc(keyOf(x))}"><button class="like ${isLiked(x) ? 'on' : ''}" data-like="${esc(keyOf(x))}" aria-label="Like">👍</button><div class="poster" ${x.poster ? `style="background-image:url('${esc(x.poster)}')"` : ''}>${x.poster ? '' : esc(x.title)}</div><div class="meta"><div class="t">${esc(x.title)}</div><div class="d">${fmt(x.date)}</div>${x.why ? `<div class="why">${esc(x.why)}</div>` : ''}</div></div>`;
 const sectionHTML = (name, items) => `<section><h2>${esc(name)}</h2><div class="row">${items.map(cardHTML).join('')}</div></section>`;
 
 function render() {
@@ -135,7 +135,7 @@ function render() {
   let html = DATA.demo ? '<p class="note">Demo data. Set TMDB_API_KEY to see real releases.</p>' : '';
   if (you) {
     const recs = recommend();
-    if (!recs) html += '<p class="empty">Tap the ♡ on any film or show and your recommendations will appear here.</p>';
+    if (!recs) html += '<p class="empty">Tap the 👍 on any film or show and your recommendations will appear here.</p>';
     else {
       html += sectionHTML('Top picks for you', recs.slice(0, 20));
       const m = recs.filter((x) => x.type === 'movie').slice(0, 20), t = recs.filter((x) => x.type === 'tv').slice(0, 20);
@@ -166,14 +166,14 @@ function openModal(x) {
   $('do').textContent = x.overview || 'No synopsis yet.'; $('dl').href = x.link;
   syncModalLike(); $('dlg').showModal();
 }
-function syncModalLike() { if (!current) return; const on = isLiked(current); $('dlike').textContent = on ? '♥ Liked' : '♡ Like'; $('dlike').classList.toggle('on', on); }
+function syncModalLike() { if (!current) return; const on = isLiked(current); $('dlike').textContent = on ? '👍 Liked' : '👍 Like'; $('dlike').classList.toggle('on', on); }
 
 // ---- Events ----
 $('views').onclick = (e) => { const v = e.target.closest('button')?.dataset.v; if (v) { view = v; genre = 'All'; render(); } };
 $('kinds').onclick = (e) => { const k = e.target.closest('button')?.dataset.k; if (k) { kind = k; genre = 'All'; render(); } };
 $('chips').onclick = (e) => { if (e.target.dataset.g) { genre = e.target.dataset.g; render(); } };
 $('main').onclick = (e) => {
-  const h = e.target.closest('.heart');
+  const h = e.target.closest('.like');
   if (h) { const x = find(h.dataset.like); if (x) toggleLike(x); return; }
   const c = e.target.closest('.card'); if (!c) return;
   const x = find(c.dataset.k); if (x) openModal(x);
