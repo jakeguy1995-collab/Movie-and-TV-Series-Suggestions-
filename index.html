@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Upcoming Watch</title>
+<style>
+  :root { --bg:#0f1115; --card:#181b22; --text:#eceef2; --muted:#8b92a1; --accent:#ff6b4a; }
+  @media (prefers-color-scheme: light) { :root { --bg:#f6f7f9; --card:#fff; --text:#16181d; --muted:#667085; } }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font:15px/1.45 system-ui,-apple-system,Segoe UI,sans-serif; }
+  header { position:sticky; top:0; z-index:5; background:var(--bg); padding:14px 16px 10px; border-bottom:1px solid #8883; }
+  h1 { margin:0 0 10px; font-size:20px; }
+  .bar { display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
+  .tabs button { background:none; border:1px solid #8885; color:var(--text); padding:6px 14px; border-radius:99px; cursor:pointer; font:inherit; }
+  .tabs button.on { background:var(--accent); border-color:var(--accent); color:#fff; }
+  input { flex:1; min-width:140px; padding:7px 12px; border-radius:99px; border:1px solid #8885; background:var(--card); color:var(--text); font:inherit; }
+  .chips { display:flex; gap:6px; overflow-x:auto; padding:10px 0 0; scrollbar-width:none; }
+  .chips button { white-space:nowrap; background:var(--card); border:1px solid #8883; color:var(--muted); padding:4px 12px; border-radius:99px; cursor:pointer; font:inherit; font-size:13px; }
+  .chips button.on { color:var(--text); border-color:var(--accent); }
+  main { padding:8px 0 40px; }
+  section { margin:18px 0; }
+  h2 { margin:0 16px 8px; font-size:17px; }
+  .row { display:flex; gap:12px; overflow-x:auto; padding:0 16px 8px; scroll-snap-type:x proximity; }
+  .card { flex:0 0 150px; min-width:0; scroll-snap-align:start; background:var(--card); border-radius:10px; overflow:hidden; cursor:pointer; text-decoration:none; color:inherit; }
+  .poster { aspect-ratio:2/3; background:#8883 center/cover; display:grid; place-items:center; color:var(--muted); font-size:12px; padding:8px; text-align:center; }
+  .meta { padding:8px 10px 10px; }
+  .t { font-weight:600; font-size:13px; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
+  .d { color:var(--accent); font-size:12px; margin-top:3px; }
+  .empty, .note { margin:24px 16px; color:var(--muted); }
+  .note { background:var(--card); padding:10px 14px; border-radius:8px; }
+  dialog { max-width:520px; width:calc(100% - 32px); border:0; border-radius:14px; background:var(--card); color:var(--text); padding:20px; }
+  dialog::backdrop { background:#0009; }
+  dialog h3 { margin:0 0 4px; } dialog p { color:var(--muted); }
+  dialog a { color:var(--accent); } dialog button { float:right; }
+  footer { text-align:center; color:var(--muted); font-size:12px; padding:0 16px 24px; }
+  @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Upcoming Watch</h1>
+  <div class="bar">
+    <div class="tabs"><button id="tm" class="on">Movies</button> <button id="tt">TV</button></div>
+    <input id="q" type="search" placeholder="Search titles">
+  </div>
+  <div class="chips" id="chips"></div>
+</header>
+<main id="main"></main>
+<footer id="foot"></footer>
+<dialog id="dlg"><button id="close">Close</button><h3 id="dt"></h3><div id="dd" style="color:var(--accent);font-size:13px"></div><p id="do"></p><a id="dl" target="_blank" rel="noopener">More on TMDB</a></dialog>
+<script>
+let DATA = null, kind = 'movies', genre = 'All', query = '';
+const $ = (id) => document.getElementById(id);
+const fmt = (d) => d ? new Date(d + 'T12:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : 'TBA';
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+async function load() {
+  try {
+    DATA = await (await fetch('data.json?t=' + Date.now())).json();
+    render();
+    const when = new Date(DATA.updated).toLocaleString('en-GB');
+    $('foot').textContent = 'Updated ' + when + ' · Data from TMDB';
+  } catch { $('main').innerHTML = '<p class="empty">Could not load data.</p>'; }
+}
+
+function render() {
+  const rows = DATA[kind];
+  const names = Object.keys(rows);
+  $('chips').innerHTML = ['All', ...names].map((n) => `<button data-g="${esc(n)}" class="${n === genre ? 'on' : ''}">${esc(n)}</button>`).join('');
+  const q = query.toLowerCase();
+  let html = DATA.demo ? '<p class="note">Demo data. Set TMDB_API_KEY on the server to see real upcoming releases.</p>' : '';
+  let shown = 0;
+  for (const n of names) {
+    if (genre !== 'All' && genre !== n) continue;
+    const items = rows[n].filter((x) => !q || x.title.toLowerCase().includes(q));
+    if (!items.length) continue;
+    shown++;
+    html += `<section><h2>${esc(n)}</h2><div class="row">` + items.map((x) => {
+      const key = x.type + x.id;
+      return `<a class="card" data-k="${esc(key)}"><div class="poster" ${x.poster ? `style="background-image:url('${x.poster}')"` : ''}>${x.poster ? '' : esc(x.title)}</div><div class="meta"><div class="t">${esc(x.title)}</div><div class="d">${fmt(x.date)}</div></div></a>`;
+    }).join('') + '</div></section>';
+  }
+  $('main').innerHTML = html + (shown ? '' : '<p class="empty">Nothing matches.</p>');
+}
+
+function find(key) { for (const k of ['movies', 'tv']) for (const g of Object.values(DATA[k])) for (const x of g) if (x.type + x.id === key) return x; }
+
+$('chips').onclick = (e) => { if (e.target.dataset.g) { genre = e.target.dataset.g; render(); } };
+$('main').onclick = (e) => {
+  const c = e.target.closest('.card'); if (!c) return;
+  const x = find(c.dataset.k); if (!x) return;
+  $('dt').textContent = x.title; $('dd').textContent = fmt(x.date);
+  $('do').textContent = x.overview || 'No synopsis yet.'; $('dl').href = x.link; $('dlg').showModal();
+};
+$('close').onclick = () => $('dlg').close();
+$('q').oninput = (e) => { query = e.target.value; render(); };
+for (const [id, k] of [['tm', 'movies'], ['tt', 'tv']]) $(id).onclick = () => { kind = k; genre = 'All'; $('tm').classList.toggle('on', k === 'movies'); $('tt').classList.toggle('on', k === 'tv'); render(); };
+
+load();
+setInterval(load, 30 * 60 * 1000); // re-pull from server every 30 min while open
+</script>
+</body>
+</html>
