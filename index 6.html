@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0a0a0c">
+<title>Upcoming Watch</title>
+<style>
+  :root { color-scheme:dark; --bg:#0a0a0c; --card:#17171c; --card2:#22222a; --text:#f2f2f5; --muted:#8a8a96; --accent:#f2720c; --star:#f5b301; }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html { overflow-x:hidden; max-width:100%; }
+  body { overflow-x:hidden; max-width:100%; margin:0; background:var(--bg); color:var(--text); font:15px/1.45 system-ui,-apple-system,Segoe UI,sans-serif; padding-bottom:110px; }
+  button { font:inherit; color:inherit; }
+
+  /* Header */
+  header { position:sticky; top:0; z-index:5; padding:14px 16px 10px; background:linear-gradient(var(--bg) 88%, #0a0a0c00); }
+  h1 { margin:0 0 8px; font-size:22px; font-weight:700; letter-spacing:-.3px; }
+  h1 span { color:var(--accent); }
+  #filters { display:flex; flex-direction:column; gap:10px; min-width:0; max-width:100%; }
+  .tabs { display:flex; gap:22px; }
+  .tabs button { background:none; border:0; border-bottom:2px solid transparent; padding:4px 0 6px; color:var(--muted); font-size:16px; cursor:pointer; }
+  .tabs button.on { color:var(--text); border-color:var(--accent); }
+  input { width:100%; min-width:0; max-width:100%; padding:10px 16px; border-radius:99px; border:1px solid #ffffff14; background:var(--card); color:var(--text); font:inherit; outline:none; }
+  input:focus { border-color:var(--accent); }
+  #findbar { display:none; }
+  .chips { display:flex; gap:8px; overflow-x:auto; padding:10px 0 2px; scrollbar-width:none; }
+  .chips::-webkit-scrollbar { display:none; }
+  .chips button { white-space:nowrap; background:var(--card); border:1px solid transparent; color:var(--muted); padding:6px 14px; border-radius:99px; cursor:pointer; font-size:13px; }
+  .chips button.on { background:var(--accent); color:#fff; }
+
+  /* Hero carousel */
+  .hero { --hw:min(64vw,300px); display:flex; gap:12px; overflow-x:auto; padding:6px calc((100% - var(--hw)) / 2); scroll-snap-type:x mandatory; scrollbar-width:none; }
+  .hero::-webkit-scrollbar { display:none; }
+  .hcard { position:relative; flex:0 0 var(--hw); aspect-ratio:2/3; scroll-snap-align:center; border-radius:20px; overflow:hidden; cursor:pointer; background:var(--card); box-shadow:0 10px 30px #0008; }
+  .hp { position:absolute; inset:0; background:center/cover; }
+  .hov { position:absolute; left:0; right:0; bottom:0; padding:44px 14px 14px; background:linear-gradient(transparent, #000e); }
+  .ht { font-weight:700; font-size:17px; line-height:1.2; }
+  .hd { color:#cfcfd6; font-size:12px; margin-top:4px; }
+  .dots { display:flex; gap:6px; justify-content:center; margin:8px 0 4px; }
+  .dots i { width:6px; height:6px; border-radius:50%; background:#ffffff33; transition:all .2s; }
+  .dots i.on { width:18px; border-radius:99px; background:var(--accent); }
+
+  /* Sections & cards */
+  main { padding:4px 0 24px; }
+  section { margin:20px 0; }
+  h2 { margin:0 16px 10px; font-size:16px; font-weight:600; }
+  .row { display:flex; gap:12px; overflow-x:auto; padding:0 16px 8px; scroll-padding:0 16px; scroll-snap-type:x proximity; scrollbar-width:none; }
+  .row::-webkit-scrollbar { display:none; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(104px,1fr)); gap:14px 10px; padding:0 16px 8px; }
+  .card { position:relative; flex:0 0 128px; min-width:0; scroll-snap-align:start; cursor:pointer; }
+  .grid .card { flex:none; }
+  .poster { position:relative; aspect-ratio:2/3; border-radius:14px; background:var(--card) center/cover; display:grid; place-items:center; color:var(--muted); font-size:12px; padding:8px; text-align:center; overflow:hidden; box-shadow:0 4px 14px #0006; }
+  .rb { position:absolute; left:6px; bottom:6px; background:#000c; color:var(--star); font-size:11px; font-weight:700; padding:2px 7px; border-radius:99px; }
+  .meta { padding:7px 2px 0; }
+  .t { font-weight:600; font-size:12.5px; line-height:1.25; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
+  .d { color:var(--muted); font-size:11.5px; margin-top:2px; }
+  .why { color:var(--accent); font-size:11px; margin-top:2px; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
+  .like { position:absolute; z-index:2; top:6px; right:6px; width:30px; height:30px; border-radius:50%; border:0; background:#000a; backdrop-filter:blur(6px); font-size:14px; line-height:30px; text-align:center; cursor:pointer; padding:0; filter:grayscale(1); opacity:.75; }
+  .like.on { filter:none; opacity:1; background:var(--accent); }
+  .empty, .note { margin:24px 16px; color:var(--muted); }
+  .note { background:var(--card); padding:10px 14px; border-radius:12px; font-size:13px; }
+  .sec-head { display:flex; align-items:center; justify-content:space-between; margin:6px 16px 12px; }
+  .sec-head h2 { margin:0; }
+  .sec-head button { background:var(--card); border:0; padding:6px 14px; border-radius:99px; cursor:pointer; font-size:13px; }
+  footer { text-align:center; color:var(--muted); font-size:11.5px; padding:0 16px 24px; }
+
+  /* Bottom navigation */
+  .nav { position:fixed; left:0; right:0; bottom:0; z-index:10; display:flex; justify-content:space-around; align-items:center; padding:10px 10px calc(10px + env(safe-area-inset-bottom, 0px)); background:#0a0a0cd9; backdrop-filter:blur(16px); -webkit-backdrop-filter:blur(16px); border-top:1px solid #ffffff10; }
+  .nav button { display:flex; align-items:center; gap:7px; padding:10px 12px; border:0; border-radius:99px; background:none; color:var(--muted); cursor:pointer; font-size:14px; font-weight:600; }
+  .nav button .lbl { display:none; }
+  .nav button.on { background:var(--accent); color:#fff; padding:10px 16px; }
+  .nav button.on .lbl { display:inline; }
+  .nav svg { width:22px; height:22px; flex:none; }
+  #lc { font-weight:700; }
+
+  /* Detail sheet */
+  dialog { width:100%; max-width:520px; height:100dvh; max-height:100dvh; margin:0 auto; padding:0; border:0; background:var(--bg); color:var(--text); overflow-y:auto; }
+  dialog::backdrop { background:#000c; }
+  .dhero { position:relative; height:58vh; min-height:340px; background:var(--card) center top/cover; }
+  .dhero::after { content:''; position:absolute; inset:0; background:linear-gradient(#0000 45%, var(--bg)); }
+  .back { position:absolute; z-index:2; top:calc(14px + env(safe-area-inset-top)); left:14px; width:40px; height:40px; border-radius:50%; border:0; background:#000a; backdrop-filter:blur(8px); cursor:pointer; display:grid; place-items:center; }
+  .back svg { width:20px; height:20px; }
+  .dbody { position:relative; z-index:1; margin-top:-70px; padding:0 18px 40px; }
+  #dd { display:flex; align-items:center; gap:10px; color:var(--muted); font-size:13px; }
+  .badge { background:var(--star); color:#111; font-weight:700; font-size:12px; padding:3px 9px; border-radius:99px; }
+  dialog h3 { margin:8px 0 10px; font-size:26px; line-height:1.15; letter-spacing:-.4px; }
+  .tags { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:14px; }
+  .tags span { background:var(--card2); color:#d6d6dd; font-size:13px; padding:5px 14px; border-radius:99px; }
+  #do { color:#b9b9c4; margin:0 0 20px; }
+  .dact { display:flex; gap:10px; flex-wrap:wrap; }
+  .dact button, .dact a { flex:1 1 auto; text-align:center; text-decoration:none; padding:12px 16px; border-radius:99px; border:0; background:var(--card2); color:var(--text); cursor:pointer; font-weight:600; font-size:14px; }
+  #dsim { flex-basis:100%; background:var(--accent); color:#fff; }
+  #dlike.on { background:#ffffff22; }
+
+  @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Upcoming <span>Watch</span></h1>
+  <div id="filters">
+    <div class="tabs" id="kinds"><button data-k="movies" class="on">Movies</button><button data-k="tv">TV Shows</button></div>
+    <input id="q" type="search" placeholder="Search titles">
+  </div>
+  <div id="findbar"><input id="fq" type="search" placeholder="Search a film or show you like…" autocomplete="off"></div>
+  <div class="chips" id="chips"></div>
+</header>
+<main id="main"></main>
+<footer id="foot"></footer>
+
+<nav class="nav" id="views">
+  <button data-v="upcoming" class="on" aria-label="Upcoming"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/></svg><span class="lbl">Upcoming</span></button>
+  <button data-v="recent" aria-label="Just released"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M10 8.5l6 3.5-6 3.5z"/></svg><span class="lbl">Released</span></button>
+  <button data-v="find" aria-label="Find"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><span class="lbl">Find</span></button>
+  <button data-v="you" aria-label="For you"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-8-5.2-8-11a4.5 4.5 0 018-2.8A4.5 4.5 0 0120 10c0 5.8-8 11-8 11z"/></svg><span class="lbl">For you <span id="lc"></span></span></button>
+</nav>
+
+<dialog id="dlg">
+  <div class="dhero" id="dhero"><button class="back" id="close" aria-label="Back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button></div>
+  <div class="dbody">
+    <div id="dd"></div>
+    <h3 id="dt"></h3>
+    <div class="tags" id="dtags"></div>
+    <p id="do"></p>
+    <div class="dact"><button id="dsim">Find similar</button><button id="dlike">👍 Like</button><a id="dl" target="_blank" rel="noopener">More on TMDB</a></div>
+  </div>
+</dialog>
+
+<script>
+// TMDB key is added at build time by the workflow (replaces the placeholder). If it is missing,
+// search falls back to the titles already in data.json.
+const TMDB_KEY = '__TMDB_KEY__';
+const IMG = 'https://image.tmdb.org/t/p/w342';
+let DATA = null, view = 'upcoming', kind = 'movies', genre = 'All', query = '', current = null;
+let findQ = '', found = null, similarTo = null, similar = null, token = 0;
+const extra = new Map();
+const $ = (id) => document.getElementById(id);
+const fmt = (d) => d ? new Date(d + 'T12:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : 'TBA';
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const keyOf = (x) => x.type + x.id;
+const sized = (u, w) => String(u).replace(/\/t\/p\/w\d+\//, '/t/p/w' + w + '/');
+
+// ---- Likes (saved in this browser) ----
+let likes = {};
+try { likes = JSON.parse(localStorage.getItem('uw-likes') || '{}'); } catch {}
+const saveLikes = () => { try { localStorage.setItem('uw-likes', JSON.stringify(likes)); } catch {} };
+const isLiked = (x) => !!likes[keyOf(x)];
+function toggleLike(x) {
+  const k = keyOf(x);
+  if (likes[k]) delete likes[k]; else likes[k] = { ...x, likedAt: Date.now() };
+  saveLikes(); render();
+}
+
+// ---- Genres (shared names so films and TV match each other) ----
+const GENRE = { 28:'Action',12:'Adventure',16:'Animation',35:'Comedy',80:'Crime',99:'Documentary',18:'Drama',10751:'Family',14:'Fantasy',36:'History',27:'Horror',10402:'Music',9648:'Mystery',10749:'Romance',878:'Sci-Fi',53:'Thriller',10752:'War',37:'Western',10759:'Action',10762:'Kids',10763:'News',10764:'Reality',10765:'Sci-Fi',10766:'Soap',10767:'Talk',10768:'War' };
+const tagsOf = (x) => [...new Set((x.genres || []).map((g) => GENRE[g]).filter(Boolean))];
+const ratingOf = (x) => { const v = Number(x.rating ?? x.vote_average ?? x.vote ?? 0); return v > 0 ? v.toFixed(1) : ''; };
+
+// ---- Data ----
+function allItems() {
+  const map = new Map();
+  for (const v of ['upcoming', 'recent']) for (const k of ['movies', 'tv']) for (const list of Object.values(DATA[v][k])) for (const x of list) if (x.poster && !map.has(keyOf(x))) map.set(keyOf(x), x);
+  return [...map.values()];
+}
+function find(key) { return likes[key] || extra.get(key) || allItems().find((x) => keyOf(x) === key); }
+
+// ---- Search & similar ----
+const mapT = (r, type) => {
+  const x = { type, id: r.id, title: r.title || r.name || '', date: r.release_date || r.first_air_date || '', poster: r.poster_path ? IMG + r.poster_path : '',
+    genres: r.genre_ids || (r.genres || []).map((g) => g.id), lang: r.original_language, popularity: r.popularity || 0, rating: r.vote_average || 0, overview: r.overview || '',
+    link: 'https://www.themoviedb.org/' + type + '/' + r.id };
+  extra.set(keyOf(x), x); return x;
+};
+const tmdb = async (path, params = '') => (await fetch('https://api.themoviedb.org/3' + path + '?api_key=' + TMDB_KEY + '&language=en-GB' + params)).json();
+
+async function runSearch(q) {
+  const t = ++token; findQ = q; similarTo = null; similar = null;
+  if (!q.trim()) { found = null; return render(); }
+  let res = [];
+  if (TMDB_KEY) {
+    try {
+      const d = await tmdb('/search/multi', '&include_adult=false&query=' + encodeURIComponent(q));
+      res = (d.results || []).filter((r) => r.media_type === 'movie' || r.media_type === 'tv').map((r) => mapT(r, r.media_type));
+    } catch {}
+  }
+  if (!TMDB_KEY || !res.length) {
+    const lq = q.toLowerCase(), seen = new Set(res.map(keyOf));
+    for (const x of [...Object.values(likes), ...allItems()]) if (x.title.toLowerCase().includes(lq) && !seen.has(keyOf(x))) { seen.add(keyOf(x)); res.push(x); }
+    res.sort((a, b) => b.popularity - a.popularity);
+  }
+  if (t !== token) return;
+  found = res.filter((x) => x.poster); render();
+}
+
+function localSimilar(item) {
+  const tags = tagsOf(item);
+  if (!tags.length) return [];
+  const pool = new Map();
+  for (const x of [...allItems(), ...Object.values(likes), ...extra.values()]) if (x.poster) pool.set(keyOf(x), x);
+  const out = [];
+  for (const x of pool.values()) {
+    if (keyOf(x) === keyOf(item)) continue;
+    const xt = tagsOf(x), shared = xt.filter((t) => tags.includes(t)).length;
+    if (!shared) continue;
+    const s = shared / Math.sqrt(tags.length * xt.length) + (x.type === item.type ? 0.1 : 0) + (x.lang === item.lang ? 0.1 : 0) + Math.min(x.popularity, 300) / 3000;
+    out.push({ ...x, score: s });
+  }
+  return out.sort((a, b) => b.score - a.score).slice(0, 30);
+}
+
+async function showSimilar(item) {
+  const t = ++token; view = 'find'; similarTo = item; similar = null; found = null; findQ = ''; $('fq').value = ''; render();
+  window.scrollTo(0, 0);
+  let list = [];
+  if (TMDB_KEY) {
+    try {
+      const [a, b] = await Promise.all([tmdb('/' + item.type + '/' + item.id + '/recommendations'), tmdb('/' + item.type + '/' + item.id + '/similar')]);
+      const seen = new Set([keyOf(item)]);
+      for (const r of [...(a.results || []), ...(b.results || [])]) { const x = mapT(r, item.type); if (x.poster && !seen.has(keyOf(x))) { seen.add(keyOf(x)); list.push(x); } }
+      list = list.slice(0, 30);
+    } catch {}
+  }
+  if (!list.length) list = localSimilar(item);
+  if (t !== token) return;
+  similar = list; render();
+}
+
+function recommend() {
+  const liked = Object.values(likes);
+  if (!liked.length) return null;
+  const w = {}, langs = {};
+  for (const l of liked) { for (const t of tagsOf(l)) w[t] = (w[t] || 0) + 1; langs[l.lang] = (langs[l.lang] || 0) + 1; }
+  const n = liked.length;
+  const scored = [];
+  for (const x of allItems()) {
+    if (likes[keyOf(x)]) continue;
+    const tags = tagsOf(x);
+    if (!tags.some((t) => w[t])) continue; // must share at least one genre with something you liked
+    let s = tags.reduce((a, t) => a + (w[t] || 0) / n, 0) / Math.sqrt(tags.length || 1);
+    s += 0.35 * (langs[x.lang] || 0) / n + Math.min(x.popularity, 300) / 3000;
+    if (s <= 0.2) continue;
+    // Explain: the liked title that shares the most genres
+    let best = null, bestN = 0;
+    for (const l of liked) { const shared = tagsOf(l).filter((t) => tags.includes(t)).length; if (shared > bestN) { bestN = shared; best = l; } }
+    scored.push({ ...x, score: s, why: best ? 'Because you liked ' + best.title : '' });
+  }
+  scored.sort((a, b) => b.score - a.score);
+  return scored;
+}
+
+// ---- Rendering ----
+const cardHTML = (x) => `<div class="card" data-k="${esc(keyOf(x))}"><button class="like ${isLiked(x) ? 'on' : ''}" data-like="${esc(keyOf(x))}" aria-label="Like">👍</button><div class="poster" ${x.poster ? `style="background-image:url('${esc(x.poster)}')"` : ''}>${x.poster ? '' : esc(x.title)}${ratingOf(x) ? `<span class="rb">★ ${ratingOf(x)}</span>` : ''}</div><div class="meta"><div class="t">${esc(x.title)}</div><div class="d">${fmt(x.date)}</div>${x.why ? `<div class="why">${esc(x.why)}</div>` : ''}</div></div>`;
+const sectionHTML = (name, items, grid) => `<section><h2>${esc(name)}</h2><div class="${grid ? 'grid' : 'row'}">${items.map(cardHTML).join('')}</div></section>`;
+
+function heroHTML() {
+  const seen = new Map();
+  for (const list of Object.values(DATA[view][kind])) for (const x of list) if (x.poster && !seen.has(keyOf(x))) seen.set(keyOf(x), x);
+  const top = [...seen.values()].sort((a, b) => (b.popularity || 0) - (a.popularity || 0)).slice(0, 6);
+  if (!top.length) return '';
+  const card = (x) => `<div class="hcard" data-k="${esc(keyOf(x))}"><div class="hp" style="background-image:url('${esc(sized(x.poster, 500))}')"></div><div class="hov"><div class="ht">${esc(x.title)}</div><div class="hd">${fmt(x.date)}${ratingOf(x) ? ` · <span style="color:var(--star)">★ ${ratingOf(x)}</span>` : ''}</div></div></div>`;
+  return `<div class="hero" id="hero">${top.map(card).join('')}</div><div class="dots" id="dots">${top.map((_, i) => `<i class="${i ? '' : 'on'}"></i>`).join('')}</div>`;
+}
+
+function render() {
+  if (!DATA) return;
+  const you = view === 'you', fnd = view === 'find';
+  $('filters').style.display = you || fnd ? 'none' : '';
+  $('chips').style.display = you || fnd ? 'none' : '';
+  $('findbar').style.display = fnd ? 'block' : 'none';
+  for (const b of $('views').children) b.classList.toggle('on', b.dataset.v === view);
+  for (const b of $('kinds').children) b.classList.toggle('on', b.dataset.k === kind);
+  const count = Object.keys(likes).length;
+  $('lc').textContent = count ? '(' + count + ')' : '';
+
+  const heroScroll = $('hero') ? $('hero').scrollLeft : 0;
+  let html = DATA.demo ? '<p class="note">Demo data. Set TMDB_API_KEY to see real releases.</p>' : '';
+  if (fnd) {
+    if (similarTo) {
+      html += `<div class="sec-head"><h2>More like ${esc(similarTo.title)}</h2><button id="clearsim">Clear</button></div>`;
+      if (!similar) html += '<p class="empty">Finding similar titles…</p>';
+      else if (!similar.length) html += '<p class="empty">No similar titles found.</p>';
+      else html += `<div class="grid">${similar.map(cardHTML).join('')}</div>`;
+    } else if (found) {
+      html += found.length ? sectionHTML('Results', found, true) : '<p class="empty">Nothing found. Try another title.</p>';
+      if (!TMDB_KEY) html += '<p class="note">Searching titles already on this page only.</p>';
+    } else {
+      html += '<p class="empty">Search for a film or show you like, then tap it and choose “Find similar”. Tap 👍 to teach “For you” your taste.</p>';
+    }
+    $('main').innerHTML = html; return;
+  }
+  if (you) {
+    const recs = recommend();
+    if (!recs) html += '<p class="empty">Tap the 👍 on any film or show and your recommendations will appear here.</p>';
+    else {
+      html += sectionHTML('Top picks for you', recs.slice(0, 20), true);
+      const m = recs.filter((x) => x.type === 'movie').slice(0, 20), t = recs.filter((x) => x.type === 'tv').slice(0, 20);
+      if (m.length) html += sectionHTML('Films you might like', m, true);
+      if (t.length) html += sectionHTML('TV you might like', t, true);
+      html += sectionHTML('Your likes', Object.values(likes).sort((a, b) => b.likedAt - a.likedAt), true);
+    }
+    $('main').innerHTML = html; return;
+  }
+  const rows = DATA[view][kind];
+  const names = Object.keys(rows);
+  if (genre !== 'All' && !names.includes(genre)) genre = 'All';
+  $('chips').innerHTML = ['All', ...names].map((n) => `<button data-g="${esc(n)}" class="${n === genre ? 'on' : ''}">${esc(n)}</button>`).join('');
+  const q = query.toLowerCase();
+  if (genre === 'All' && !q) html += heroHTML();
+  let shown = 0;
+  for (const n of names) {
+    if (genre !== 'All' && genre !== n) continue;
+    const items = rows[n].filter((x) => x.poster && (!q || x.title.toLowerCase().includes(q)));
+    if (!items.length) continue;
+    shown++; html += sectionHTML(n, items);
+  }
+  $('main').innerHTML = html + (shown ? '' : '<p class="empty">Nothing matches.</p>');
+  const hero = $('hero');
+  if (hero) {
+    hero.scrollLeft = heroScroll;
+    hero.onscroll = () => {
+      const c = hero.firstElementChild, i = Math.round(hero.scrollLeft / (c.offsetWidth + 12));
+      [...$('dots').children].forEach((d, j) => d.classList.toggle('on', j === i));
+    };
+  }
+}
+
+function openModal(x) {
+  current = x;
+  $('dt').textContent = x.title;
+  $('dd').innerHTML = (ratingOf(x) ? `<span class="badge">★ ${esc(ratingOf(x))}</span>` : '') + `<span>${esc(fmt(x.date))}</span>`;
+  $('dtags').innerHTML = tagsOf(x).map((t) => `<span>${esc(t)}</span>`).join('');
+  $('do').textContent = x.overview || 'No synopsis yet.'; $('dl').href = x.link;
+  $('dhero').style.backgroundImage = x.poster ? `url('${sized(x.poster, 780)}')` : '';
+  syncModalLike(); $('dlg').showModal(); $('dlg').scrollTop = 0;
+}
+function syncModalLike() { if (!current) return; const on = isLiked(current); $('dlike').textContent = on ? '👍 Liked' : '👍 Like'; $('dlike').classList.toggle('on', on); }
+
+// ---- Events ----
+$('views').onclick = (e) => { const v = e.target.closest('button')?.dataset.v; if (v) { view = v; genre = 'All'; render(); window.scrollTo(0, 0); if (v === 'find') $('fq').focus(); } };
+$('kinds').onclick = (e) => { const k = e.target.closest('button')?.dataset.k; if (k) { kind = k; genre = 'All'; render(); } };
+$('chips').onclick = (e) => { if (e.target.dataset.g) { genre = e.target.dataset.g; render(); } };
+$('main').onclick = (e) => {
+  if (e.target.id === 'clearsim') { similarTo = null; similar = null; render(); return; }
+  const h = e.target.closest('.like');
+  if (h) { const x = find(h.dataset.like); if (x) toggleLike(x); return; }
+  const c = e.target.closest('.card, .hcard'); if (!c) return;
+  const x = find(c.dataset.k); if (x) openModal(x);
+};
+$('dlike').onclick = () => { if (current) { toggleLike(current); syncModalLike(); } };
+$('close').onclick = () => $('dlg').close();
+$('dsim').onclick = () => { const x = current; $('dlg').close(); if (x) showSimilar(x); };
+let ft; $('fq').oninput = (e) => { clearTimeout(ft); const v = e.target.value; ft = setTimeout(() => runSearch(v), 300); };
+$('q').oninput = (e) => { query = e.target.value; render(); };
+
+async function load() {
+  try {
+    const d = await (await fetch('data.json?t=' + Date.now())).json();
+    if (!d.upcoming) throw new Error('old data format');
+    DATA = d; render();
+    $('foot').textContent = 'Updated ' + new Date(DATA.updated).toLocaleString('en-GB') + ' · Data from TMDB · Likes are saved in this browser';
+  } catch { if (!DATA) $('main').innerHTML = '<p class="empty">Could not load data.</p>'; }
+}
+load();
+setInterval(load, 30 * 60 * 1000);
+</script>
+</body>
+</html>
