@@ -19,23 +19,35 @@ concurrency:
 jobs:
   deploy:
     runs-on: ubuntu-latest
+
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
+
     steps:
       - uses: actions/checkout@v4
+
       - uses: actions/setup-node@v4
         with:
           node-version: 20
+
       - name: Fetch latest listings from TMDB
         run: node fetch-data.js
         env:
           TMDB_API_KEY: ${{ secrets.TMDB_API_KEY }}
           REGION: GB
           LANGUAGE: en-GB
+
+      - name: Add TMDB key to page
+        run: sed -i "s/__TMDB_KEY__/$TMDB_API_KEY/g" public/index.html
+        env:
+          TMDB_API_KEY: ${{ secrets.TMDB_API_KEY }}
+
       - uses: actions/configure-pages@v5
+
       - uses: actions/upload-pages-artifact@v3
         with:
           path: public
+
       - id: deployment
         uses: actions/deploy-pages@v4
